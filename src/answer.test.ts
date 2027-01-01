@@ -1,16 +1,45 @@
 import { describe, expect, it } from 'vitest';
 import { makeAnswerPresentable } from './answer';
 
+const bookingEvidence = [
+  {
+    number: 1,
+    name: 'booking_user_guide.md',
+    path: 'knowledge/booking_user_guide.md',
+    text: 'Open the booking page and select a route, direction, and available departure. Choose a fare.',
+  },
+];
+
 describe('generated answer presentation', () => {
   it('replaces a citations-only response with an honest fallback', () => {
-    expect(makeAnswerPresentable('[1] faq.md\n\n[2] faq.md')).toMatch(
-      /couldn't produce a direct answer/,
+    expect(makeAnswerPresentable('[1] faq.md\n\n[2] faq.md', bookingEvidence)).toMatch(
+      /couldn't produce a reliable answer/,
     );
   });
 
+  it('replaces repeated or unsupported model text with retrieved evidence', () => {
+    const answer =
+      'The provided information is accurate and relevant to the question. ' +
+      'The provided information is accurate and relevant to the question.';
+    const result = makeAnswerPresentable(answer, bookingEvidence);
+
+    expect(result).toMatch(/couldn't produce a reliable answer/);
+    expect(result).toContain('Open the booking page');
+  });
+
   it('preserves a substantive answer', () => {
-    expect(makeAnswerPresentable('The booking window is not specified in these documents.')).toBe(
-      'The booking window is not specified in these documents.',
+    expect(
+      makeAnswerPresentable(
+        'Open the booking page, select a route, direction, and available departure, then choose a fare.',
+        bookingEvidence,
+      ),
+    ).toBe(
+      'Open the booking page, select a route, direction, and available departure, then choose a fare.',
     );
+  });
+
+  it('preserves a concise abstention when the sources do not specify an answer', () => {
+    const answer = 'The available airline documents do not specify that.';
+    expect(makeAnswerPresentable(answer, bookingEvidence)).toBe(answer);
   });
 });
