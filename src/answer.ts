@@ -40,6 +40,14 @@ function isRepetitive(answer: string): boolean {
   return new Set(sentences).size < sentences.length;
 }
 
+function isQuestionList(answer: string): boolean {
+  const questionLines = answer.match(/^\s*Question\s*:/gim) ?? [];
+  return (
+    questionLines.length > 1 ||
+    (questionLines.length === 1 && /^\s*\[[A-Z]{2,8}-\d{3}\]\s*$/im.test(answer))
+  );
+}
+
 function isGrounded(answer: string, evidence: Evidence[]): boolean {
   const answerWords = significantWords(answer);
   const evidenceWords = significantWords(evidence.map((item) => item.text).join(' '));
@@ -69,6 +77,7 @@ export function makeAnswerPresentable(answer: string, evidence: Evidence[]): str
     !trimmed ||
     lines.every((line) => citationLine.test(line)) ||
     isRepetitive(trimmed) ||
+    isQuestionList(trimmed) ||
     (!isExplicitAbstention(trimmed) && !isGrounded(trimmed, evidence))
   ) {
     return evidenceFallback(evidence);

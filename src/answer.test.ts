@@ -27,6 +27,14 @@ describe('generated answer presentation', () => {
     expect(result).toContain('Open the booking page');
   });
 
+  it('replaces model output formatted as fabricated question records', () => {
+    const answer =
+      '[FIN-001]\n\nQuestion: What is the total for this ticket?\n\n' +
+      '[FIN-002]\n\nQuestion: What steps should I follow to buy a ticket?';
+
+    expect(makeAnswerPresentable(answer, bookingEvidence)).toContain('Open the booking page');
+  });
+
   it('preserves a substantive answer', () => {
     expect(
       makeAnswerPresentable(
