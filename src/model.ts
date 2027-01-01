@@ -1,5 +1,6 @@
 import { pipeline } from '@huggingface/transformers';
 import type { ProgressInfo, TextGenerationPipeline } from '@huggingface/transformers';
+import { makeAnswerPresentable } from './answer';
 import type { Evidence } from './retrieval';
 
 export type ModelStatus =
@@ -89,24 +90,25 @@ export async function answerFromEvidence(
   });
 
   const sourceText = evidence
-    .map((item) => `[${item.number}] ${item.name}\n${item.text}`)
+    .map((item) => `[Evidence ${item.number}]\n${item.text}`)
     .join('\n\n');
   const result = await generator(
     [
       {
         role: 'system',
         content:
-          'You are an airline knowledge assistant. Answer only using the supplied source excerpts. ' +
-          'Do not invent airline policies, prices, schedules, or booking steps. ' +
-          'If the excerpts do not contain the answer, say that the provided documents do not say. ' +
-          'Be concise and cite supporting excerpts using their bracketed numbers, for example [1].',
+          'You are an airline knowledge assistant. Answer the question directly in one or two short sentences, ' +
+          'using only facts stated in the evidence excerpts. Do not invent airline policies, prices, schedules, ' +
+          'or booking steps. If no excerpt directly answers the question, reply exactly: ' +
+          '"The available airline documents do not specify that." Do not list evidence labels, document names, ' +
+          'or citations; the references are displayed separately.',
       },
       {
         role: 'user',
-        content: `Source excerpts:\n${sourceText}\n\nQuestion: ${question}\n\nAnswer from the excerpts only.`,
+        content: `Evidence excerpts:\n${sourceText}\n\nQuestion: ${question}\n\nDirect answer:`,
       },
     ],
-    { max_new_tokens: 180, temperature: 0.2, do_sample: false },
+    { max_new_tokens: 100, temperature: 0.2, do_sample: false },
   );
 
   const generated = result[0]?.generated_text;
@@ -114,5 +116,5 @@ export async function answerFromEvidence(
   if (typeof answer !== 'string' || !answer.trim()) {
     throw new Error('The language model returned an empty answer.');
   }
-  return answer.trim();
+  return makeAnswerPresentable(answer);
 }

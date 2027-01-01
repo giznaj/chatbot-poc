@@ -137,7 +137,8 @@ function renderMessage(
     sourceHeading.textContent = 'Reference documents';
     const list = document.createElement('ul');
     list.className = 'source-list';
-    for (const source of sources) {
+    const uniqueSources = [...new Map(sources.map((source) => [source.path, source])).values()];
+    for (const source of uniqueSources) {
       const item = document.createElement('li');
       item.textContent = `[${source.number}] ${source.name}`;
       list.append(item);
