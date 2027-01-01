@@ -64,6 +64,20 @@ describe('generated answer presentation', () => {
     expect(result).not.toContain('Unrelated check-in policy');
   });
 
+  it('keeps numbered booking steps on separate lines in the fallback', () => {
+    const evidence = [
+      {
+        ...bookingEvidence[0],
+        text: '## Book a flight [BKG-001] 1. Open the booking page. 2. Select a route. 3. Choose a fare.',
+      },
+    ];
+    const result = makeAnswerPresentable('[Evidence 1]', evidence);
+
+    expect(result).toContain('[BKG-001]\n1. Open the booking page.');
+    expect(result).toContain('\n2. Select a route.');
+    expect(result).toContain('\n3. Choose a fare.');
+  });
+
   it('preserves a substantive answer', () => {
     expect(
       makeAnswerPresentable(
