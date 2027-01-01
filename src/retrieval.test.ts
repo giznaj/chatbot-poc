@@ -79,6 +79,52 @@ describe('knowledge retrieval', () => {
     expect(evidence[0]?.text).toMatch(/Book a flight/i);
   });
 
+  it('prefers voluntary cancellation terms over airline-initiated cancellation terms', async () => {
+    const files = [
+      { path: 'knowledge/faq.md', name: 'faq.md' },
+      { path: 'knowledge/passenger_policies.md', name: 'passenger_policies.md' },
+    ];
+    const chunks = (
+      await Promise.all(
+        files.map(async (file) => {
+          const contents = await readFile(new URL(`../public/${file.path}`, import.meta.url), 'utf8');
+          return chunkDocument(file, contents);
+        }),
+      )
+    ).flat();
+    const evidence = findEvidence(
+      createKnowledgeIndex(chunks),
+      'how late up until my reservation can I cancel without penalty?',
+    );
+
+    expect(evidence[0]?.text).toMatch(/^## Voluntary cancellations/i);
+    expect(evidence[0]?.text).toMatch(/until \*\*?24 hours before departure\*\*?/i);
+    expect(evidence[0]?.text).toMatch(/Glide receives \*\*50%/);
+    expect(evidence[0]?.text).toMatch(/Nimbus receives \*\*100%/);
+  });
+
+  it('keeps airline-initiated cancellation answers prioritized for airline cancellation questions', async () => {
+    const files = [
+      { path: 'knowledge/faq.md', name: 'faq.md' },
+      { path: 'knowledge/passenger_policies.md', name: 'passenger_policies.md' },
+    ];
+    const chunks = (
+      await Promise.all(
+        files.map(async (file) => {
+          const contents = await readFile(new URL(`../public/${file.path}`, import.meta.url), 'utf8');
+          return chunkDocument(file, contents);
+        }),
+      )
+    ).flat();
+    const evidence = findEvidence(
+      createKnowledgeIndex(chunks),
+      'What happens if CloudHopper cancels my flight?',
+    );
+
+    expect(evidence[0]?.text).toMatch(/^## Airline-initiated cancellations/i);
+    expect(evidence[0]?.text).toMatch(/full refund of the base fare/i);
+  });
+
   it('returns no evidence when the index is empty', () => {
     expect(findEvidence(createKnowledgeIndex([]), 'how do I book a ticket')).toEqual([]);
   });
