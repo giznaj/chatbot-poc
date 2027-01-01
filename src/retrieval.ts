@@ -53,8 +53,13 @@ const ignoredQueryWords = new Set([
 const querySynonyms: Record<string, string[]> = {
   buy: ['book', 'booking', 'purchase'],
   book: ['booking', 'flight', 'ticket'],
+  cancel: ['cancellation', 'cancellations', 'voluntary', 'refund'],
+  cancellation: ['cancel', 'voluntary', 'refund'],
+  cancellations: ['cancel', 'voluntary', 'refund'],
   cost: ['fee', 'price'],
   purchase: ['book', 'booking', 'buy'],
+  penalty: ['fee', 'refund', 'cancellation'],
+  refund: ['refundable', 'cancellation', 'cancel'],
   steps: ['guide', 'procedure'],
   ticket: ['booking', 'book', 'flight'],
 };
@@ -75,9 +80,37 @@ function isBookingInstructionsQuestion(question: string): boolean {
   );
 }
 
+function isAirlineCancellationQuestion(question: string): boolean {
+  return (
+    /\b(?:airline|carrier|cloudhopper)\s+(?:initiated\s+)?cancel\w*/i.test(question) ||
+    /\bif\s+(?:the\s+)?(?:airline|carrier|cloudhopper)\b.{0,40}\bcancel\w*/i.test(question)
+  );
+}
+
+function isVoluntaryCancellationQuestion(question: string): boolean {
+  return (
+    /\b(?:cancel|cancellations?|refund|refundable|penalty)\b/i.test(question) &&
+    !isAirlineCancellationQuestion(question)
+  );
+}
+
 function isBookingInstructionsHeading(heading: string): boolean {
   return /\b(?:book|booking|buy|purchase)\b/i.test(heading) &&
     /\b(?:flight|ticket)\b/i.test(heading);
+}
+
+function isAirlineCancellationHeading(heading: string): boolean {
+  return /\b(?:airline|carrier|cloudhopper)\b.*\bcancel/i.test(heading) ||
+    /\bairline[- ]initiated\b/i.test(heading);
+}
+
+function cancellationHeadingRank(heading: string, voluntary: boolean): number {
+  if (voluntary) {
+    if (/\bvoluntary\s+cancellations?\b/i.test(heading)) return 0;
+    return isAirlineCancellationHeading(heading) ? 2 : 1;
+  }
+  if (/\bairline[- ]initiated\b/i.test(heading)) return 0;
+  return isAirlineCancellationHeading(heading) ? 1 : 2;
 }
 
 export function chunkDocument(file: KnowledgeFile, content: string): KnowledgeChunk[] {
@@ -143,6 +176,9 @@ export function findEvidence(
   limit = 5,
 ): Evidence[] {
   const prioritizeBookingSteps = isBookingInstructionsQuestion(question);
+  const prioritizeCancellation = isVoluntaryCancellationQuestion(question);
+  const prioritizeAirlineCancellation =
+    !prioritizeCancellation && isAirlineCancellationQuestion(question);
   const matches = index
     .search(expandQuestion(question))
     .sort((left, right) => {
@@ -150,6 +186,17 @@ export function findEvidence(
         const leftMatches = isBookingInstructionsHeading(String(left.heading ?? ''));
         const rightMatches = isBookingInstructionsHeading(String(right.heading ?? ''));
         if (leftMatches !== rightMatches) return leftMatches ? -1 : 1;
+      }
+      if (prioritizeCancellation || prioritizeAirlineCancellation) {
+        const leftRank = cancellationHeadingRank(
+          String(left.heading ?? ''),
+          prioritizeCancellation,
+        );
+        const rightRank = cancellationHeadingRank(
+          String(right.heading ?? ''),
+          prioritizeCancellation,
+        );
+        if (leftRank !== rightRank) return leftRank - rightRank;
       }
       return right.score - left.score;
     });
