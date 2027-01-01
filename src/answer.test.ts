@@ -13,7 +13,7 @@ const bookingEvidence = [
 describe('generated answer presentation', () => {
   it('replaces a citations-only response with an honest fallback', () => {
     expect(makeAnswerPresentable('[1] faq.md\n\n[2] faq.md', bookingEvidence)).toMatch(
-      /couldn't produce a reliable answer/,
+      /couldn't produce a reliable summary/,
     );
   });
 
@@ -23,7 +23,7 @@ describe('generated answer presentation', () => {
       'The provided information is accurate and relevant to the question.';
     const result = makeAnswerPresentable(answer, bookingEvidence);
 
-    expect(result).toMatch(/couldn't produce a reliable answer/);
+    expect(result).toMatch(/couldn't produce a reliable summary/);
     expect(result).toContain('Open the booking page');
   });
 
@@ -41,6 +41,27 @@ describe('generated answer presentation', () => {
       '2. Select a flight from the fictional route catalogue. 3. Follow the sign-up process.';
 
     expect(makeAnswerPresentable(answer, bookingEvidence)).toContain('Open the booking page');
+  });
+
+  it('formats only the best excerpt and removes raw Markdown', () => {
+    const evidence = [
+      {
+        ...bookingEvidence[0],
+        text: '## Book a flight [BKG-001] **Open the booking page.**',
+      },
+      {
+        ...bookingEvidence[0],
+        number: 2,
+        name: 'faq.md',
+        path: 'knowledge/faq.md',
+        text: '## Unrelated check-in policy [CHK-001] Check-in closes 60 minutes before departure.',
+      },
+    ];
+    const result = makeAnswerPresentable('[Evidence 2]', evidence);
+
+    expect(result).toContain('Book a flight [BKG-001] Open the booking page.');
+    expect(result).not.toContain('**');
+    expect(result).not.toContain('Unrelated check-in policy');
   });
 
   it('preserves a substantive answer', () => {

@@ -69,11 +69,18 @@ function isExplicitAbstention(answer: string): boolean {
 }
 
 function evidenceFallback(evidence: Evidence[]): string {
-  const excerpts = evidence
-    .slice(0, 3)
-    .map((item) => `[${item.number}] ${item.text}`)
-    .join('\n\n');
-  return `I couldn't produce a reliable answer from the model. Here are the closest matching source excerpts:\n\n${excerpts}`;
+  const excerpt = evidence[0]?.text
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!excerpt) {
+    return "I couldn't produce a reliable answer from the model. Please check the reference documents listed below.";
+  }
+
+  return `I couldn't produce a reliable summary, so here's the most relevant passage from the source:\n\n${excerpt}`;
 }
 
 export function makeAnswerPresentable(answer: string, evidence: Evidence[]): string {
