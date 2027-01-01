@@ -1,11 +1,77 @@
-const citationLine = /^\[\d+\]\s+[\w.-]+\.(?:md|pdf|txt)$/i;
+import type { Evidence } from './retrieval';
 
-export function makeAnswerPresentable(answer: string): string {
+const citationLine = /^\[\d+\]\s+[\w.-]+\.(?:md|pdf|txt)$/i;
+const ignoredWords = new Set([
+  'about',
+  'accurate',
+  'available',
+  'could',
+  'demo',
+  'does',
+  'from',
+  'information',
+  'into',
+  'only',
+  'provided',
+  'question',
+  'relevant',
+  'that',
+  'the',
+  'this',
+  'using',
+  'what',
+  'when',
+  'where',
+  'which',
+  'with',
+]);
+
+function significantWords(text: string): Set<string> {
+  return new Set(
+    (text.toLowerCase().match(/[a-z0-9]{3,}/g) ?? []).filter((word) => !ignoredWords.has(word)),
+  );
+}
+
+function isRepetitive(answer: string): boolean {
+  const sentences = answer
+    .split(/[.!?]+/)
+    .map((sentence) => sentence.trim().toLowerCase())
+    .filter(Boolean);
+  return new Set(sentences).size < sentences.length;
+}
+
+function isGrounded(answer: string, evidence: Evidence[]): boolean {
+  const answerWords = significantWords(answer);
+  const evidenceWords = significantWords(evidence.map((item) => item.text).join(' '));
+  const matchedWords = [...answerWords].filter((word) => evidenceWords.has(word)).length;
+  return matchedWords >= Math.min(2, answerWords.size) && matchedWords / answerWords.size >= 0.2;
+}
+
+function isExplicitAbstention(answer: string): boolean {
+  return /\b(?:do not|don't|does not|is not|are not)\b.{0,40}\b(?:specify|specified|state|mention|say|include|available)\b/i.test(
+    answer,
+  );
+}
+
+function evidenceFallback(evidence: Evidence[]): string {
+  const excerpts = evidence
+    .slice(0, 3)
+    .map((item) => `[${item.number}] ${item.text}`)
+    .join('\n\n');
+  return `I couldn't produce a reliable answer from the model. Here are the closest matching source excerpts:\n\n${excerpts}`;
+}
+
+export function makeAnswerPresentable(answer: string, evidence: Evidence[]): string {
   const trimmed = answer.trim();
   const lines = trimmed.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
 
-  if (!trimmed || lines.every((line) => citationLine.test(line))) {
-    return "I couldn't produce a direct answer from the retrieved excerpts. Please check the reference documents listed below.";
+  if (
+    !trimmed ||
+    lines.every((line) => citationLine.test(line)) ||
+    isRepetitive(trimmed) ||
+    (!isExplicitAbstention(trimmed) && !isGrounded(trimmed, evidence))
+  ) {
+    return evidenceFallback(evidence);
   }
 
   return trimmed;

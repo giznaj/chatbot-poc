@@ -116,5 +116,5 @@ export async function answerFromEvidence(
   if (typeof answer !== 'string' || !answer.trim()) {
     throw new Error('The language model returned an empty answer.');
   }
-  return makeAnswerPresentable(answer);
+  return makeAnswerPresentable(answer, evidence);
 }
