@@ -48,11 +48,18 @@ function isQuestionList(answer: string): boolean {
   );
 }
 
+function containsSourceScaffolding(answer: string): boolean {
+  return (
+    /^\s*#{1,6}\s/m.test(answer) ||
+    /\[(?:Evidence\s+\d+|[A-Z]{2,8}-\d{3})\]/i.test(answer)
+  );
+}
+
 function isGrounded(answer: string, evidence: Evidence[]): boolean {
   const answerWords = significantWords(answer);
   const evidenceWords = significantWords(evidence.map((item) => item.text).join(' '));
   const matchedWords = [...answerWords].filter((word) => evidenceWords.has(word)).length;
-  return matchedWords >= Math.min(2, answerWords.size) && matchedWords / answerWords.size >= 0.2;
+  return matchedWords >= Math.min(2, answerWords.size) && matchedWords / answerWords.size >= 0.6;
 }
 
 function isExplicitAbstention(answer: string): boolean {
@@ -78,6 +85,7 @@ export function makeAnswerPresentable(answer: string, evidence: Evidence[]): str
     lines.every((line) => citationLine.test(line)) ||
     isRepetitive(trimmed) ||
     isQuestionList(trimmed) ||
+    containsSourceScaffolding(trimmed) ||
     (!isExplicitAbstention(trimmed) && !isGrounded(trimmed, evidence))
   ) {
     return evidenceFallback(evidence);

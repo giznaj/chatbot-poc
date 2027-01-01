@@ -35,6 +35,14 @@ describe('generated answer presentation', () => {
     expect(makeAnswerPresentable(answer, bookingEvidence)).toContain('Open the booking page');
   });
 
+  it('rejects a plausible-sounding response with copied headings and unsupported extra steps', () => {
+    const answer =
+      '## Fly a CloudHopper Airline [BKG-001] 1. Open the demo booking page. ' +
+      '2. Select a flight from the fictional route catalogue. 3. Follow the sign-up process.';
+
+    expect(makeAnswerPresentable(answer, bookingEvidence)).toContain('Open the booking page');
+  });
+
   it('preserves a substantive answer', () => {
     expect(
       makeAnswerPresentable(
