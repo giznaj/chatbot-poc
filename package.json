@@ -1,0 +1,25 @@
+{
+  "name": "airline-knowledge-assistant",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "predev": "node scripts/build-knowledge-manifest.mjs",
+    "dev": "vite",
+    "build": "node scripts/build-knowledge-manifest.mjs && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "^4.4.0",
+    "minisearch": "^7.1.1",
+    "pdfjs-dist": "^4.10.38"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7",
+    "vitest": "^5.1.2"
+  }
+}
