@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { chunkDocument, createKnowledgeIndex, findEvidence } from './retrieval';
 
@@ -34,6 +35,48 @@ describe('knowledge retrieval', () => {
     expect(evidence.length).toBeGreaterThan(0);
     expect(evidence[0].path).toBe('knowledge/booking.txt');
     expect(evidence.reduce((total, item) => total + item.text.length, 0)).toBe(6000);
+  });
+
+  it('matches purchase-ticket wording to the booking guide, not unrelated policy text', () => {
+    const chunks = [
+      ...chunkDocument(
+        { path: 'knowledge/passenger_policies.md', name: 'passenger_policies.md' },
+        'Voluntary flight changes cost 10 CC. Airport check-in closes 45 minutes before departure.',
+      ),
+      ...chunkDocument(
+        { path: 'knowledge/booking_user_guide.md', name: 'booking_user_guide.md' },
+        'Book a flight. Open the booking page. Select a route, direction, and available departure. Choose a fare.',
+      ),
+    ];
+    const evidence = findEvidence(
+      createKnowledgeIndex(chunks),
+      'What steps should I follow to purchase a ticket?',
+    );
+
+    expect(evidence[0]?.path).toBe('knowledge/booking_user_guide.md');
+  });
+
+  it('ranks the actual booking guide first for the screenshot question', async () => {
+    const files = [
+      { path: 'knowledge/booking_user_guide.md', name: 'booking_user_guide.md' },
+      { path: 'knowledge/faq.md', name: 'faq.md' },
+      { path: 'knowledge/passenger_policies.md', name: 'passenger_policies.md' },
+    ];
+    const chunks = (
+      await Promise.all(
+        files.map(async (file) => {
+          const contents = await readFile(new URL(`../public/${file.path}`, import.meta.url), 'utf8');
+          return chunkDocument(file, contents);
+        }),
+      )
+    ).flat();
+    const evidence = findEvidence(
+      createKnowledgeIndex(chunks),
+      'What steps should I follow to purchase a ticket?',
+    );
+
+    expect(evidence[0]?.name).toBe('booking_user_guide.md');
+    expect(evidence[0]?.text).toMatch(/Book a flight/i);
   });
 
   it('returns no evidence when the index is empty', () => {
