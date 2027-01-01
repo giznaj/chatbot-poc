@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="An in-browser airline knowledge assistant powered by your public reference documents."
+    />
+    <title>Airline Knowledge Assistant</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="site-header">
+        <div class="brand-mark" aria-hidden="true">A</div>
+        <div>
+          <p class="eyebrow">AIRLINE OPERATIONS</p>
+          <h1>Knowledge assistant</h1>
+        </div>
+        <span class="local-badge">Runs in your browser</span>
+      </header>
+
+      <main class="layout">
+        <section class="chat-panel" aria-label="Chat with airline documents">
+          <div class="intro">
+            <p class="eyebrow">YOUR REFERENCE DESK</p>
+            <h2>How can I help?</h2>
+            <p>
+              Ask about the airline's SOP, user guide, training material, or ticket
+              booking guide. Answers are grounded in the documents loaded below.
+            </p>
+          </div>
+          <div id="messages" class="messages" aria-live="polite"></div>
+          <form id="chat-form" class="chat-form">
+            <label class="sr-only" for="question">Your question</label>
+            <textarea
+              id="question"
+              name="question"
+              rows="2"
+              maxlength="1000"
+              placeholder="For example: What steps should I follow to book a ticket?"
+              required
+            ></textarea>
+            <div class="form-footer">
+              <span>Answers may be incomplete; check the cited source.</span>
+              <button id="submit-button" type="submit">Ask question <span aria-hidden="true">→</span></button>
+            </div>
+          </form>
+        </section>
+
+        <aside class="info-panel" aria-label="Document and model status">
+          <section class="status-card">
+            <div class="card-heading">
+              <span class="status-icon" aria-hidden="true">●</span>
+              <h2>System status</h2>
+            </div>
+            <p id="status-message" class="status-message" role="status">Loading airline documents…</p>
+            <p id="model-message" class="muted">The language model loads when you ask your first question.</p>
+          </section>
+          <section class="status-card documents-card">
+            <div class="card-heading">
+              <span class="document-icon" aria-hidden="true">▤</span>
+              <h2>Reference documents</h2>
+            </div>
+            <ul id="document-list" class="document-list">
+              <li class="muted">Looking for documents…</li>
+            </ul>
+          </section>
+          <p class="privacy-note">
+            <strong>Private by design:</strong> questions and answers stay in this tab.
+            Model files download from Hugging Face on first use; no inference server is
+            involved.
+          </p>
+        </aside>
+      </main>
+      <footer class="site-footer">
+        <span>Airline Knowledge Assistant</span>
+        <span>Proof of concept · Verify important procedures with your source material</span>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
